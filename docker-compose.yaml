@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: user123
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: todo_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user123 -d todo_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend/
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "postgresql://user123:password123@db:5432/todo_db"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npx prisma db push && node index.js"
+  frontend:
+    build: ./frontend/
+    ports:
+      - "8080:80"
+
+volumes:
+  postgres_data:
